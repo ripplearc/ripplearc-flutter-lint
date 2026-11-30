@@ -22,10 +22,10 @@ void main() {
     });
 
     group('Bridge Initialization and Configuration', () {
-      test('should initialize with all 23 custom lint analyzers', () {
+      test('should initialize with all 24 custom lint analyzers', () {
         final checker = StandaloneLintChecker();
 
-        expect(checker.analyzers.length, equals(23));
+        expect(checker.analyzers.length, equals(24));
 
         final ruleNames = checker.analyzers.map((a) => a.ruleName).toSet();
         final expectedRules = {
@@ -52,9 +52,25 @@ void main() {
           'restrict_core_icon_data',
           'forbid_manual_screenshot_theme',
           'forbid_direct_storage_access',
+          'avoid_test_timeouts',
         };
 
         expect(ruleNames, equals(expectedRules));
+      });
+
+      test('the usage text lists every registered rule by its name', () {
+        final source = File('bin/standalone_checker.dart').readAsStringSync();
+        final listed =
+            RegExp(
+              r"Available rules: ([a-z_, ]+)'",
+            ).firstMatch(source)!.group(1)!.split(', ').toSet();
+
+        expect(
+          listed,
+          equals(
+            StandaloneLintChecker().analyzers.map((a) => a.ruleName).toSet(),
+          ),
+        );
       });
 
       test(
@@ -440,6 +456,35 @@ import 'package:shared_preferences/shared_preferences.dart';
           ], enabledRules: ['forbid_direct_storage_access']);
 
           expect(issues, hasLength(2));
+        },
+      );
+
+      test(
+        'should check test files for avoid_test_timeouts fixed waits',
+        () async {
+          final testFile = await _createTempFile(
+            tempDirPath,
+            'search_bloc_test.dart',
+            '''
+void main() {
+  blocTest('debounces', wait: const Duration(milliseconds: 310));
+  test('loads', () async {
+    await pumpEventQueue();
+  });
+}
+''',
+          );
+
+          final checker = StandaloneLintChecker();
+          final issues = await checker.check(
+            [testFile.path],
+            enabledRules: ['avoid_test_timeouts'],
+          );
+
+          expect(issues, hasLength(2));
+          expect(issues[0], contains('search_bloc_test.dart:2:'));
+          expect(issues[1], contains('search_bloc_test.dart:4:'));
+          expect(issues, everyElement(contains('avoid_test_timeouts')));
         },
       );
 
