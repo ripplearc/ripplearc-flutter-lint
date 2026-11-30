@@ -3,7 +3,7 @@
 
 ## Size
 <!-- Lines changed in production code, without tests and generated files. -->
-<!-- Count lib/ and bin/; leave out test/ and example/. -->
+<!-- Count lib/ and bin/; leave out test/ and example/. For a stacked PR, count against the parent branch. -->
 
 ## How it was tested
 <!-- The command you ran and its result. -->
