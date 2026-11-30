@@ -58,6 +58,21 @@ void main() {
         expect(ruleNames, equals(expectedRules));
       });
 
+      test('the usage text lists every registered rule by its name', () {
+        final source = File('bin/standalone_checker.dart').readAsStringSync();
+        final listed =
+            RegExp(
+              r"Available rules: ([a-z_, ]+)'",
+            ).firstMatch(source)!.group(1)!.split(', ').toSet();
+
+        expect(
+          listed,
+          equals(
+            StandaloneLintChecker().analyzers.map((a) => a.ruleName).toSet(),
+          ),
+        );
+      });
+
       test(
         'should provide access to all analyzer interfaces for command integration',
         () {
